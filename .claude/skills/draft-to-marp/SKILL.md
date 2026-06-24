@@ -50,6 +50,11 @@ Skill-specific rules (in addition to `marp-slides` defaults):
 - **Slide canvas is 1280×720.** If a draft slide is overloaded, split it and note this in the final report.
 - **Charts over numbers** when the visualization hint describes data — inline SVG (donut/gauge/bar/line/radar/sparkline), not plain tables.
 - **Speaker notes** → HTML comments at the slide's bottom.
+- **HTML-block hygiene** (non-obvious — causes silent plaintext rendering):
+  - Block-level tags (`<div>`, `<table>`, `<svg>`, `<details>`, etc.) **must start at column 0** of their line. Indented block tags get reparsed as an indented code block → rendered as plaintext on a grey background.
+  - **No blank lines inside an HTML block.** A blank line ends the HTML block per CommonMark, and any subsequent block-level tag — even if it visually looks nested — restarts at the *markdown* level. The two-blank-line `<div class="row"> ... </div>` wrappers from the `marp-slides` examples assume no internal blanks; respect that.
+  - Inline use of `<svg>`, `<span>`, `<code>`, `<abbr>` inside a paragraph is fine regardless of indentation; the rules above only apply to block-level tags.
+  - When in doubt, write the slide flat (no wrapper indent) and lay it out via CSS Grid/Flexbox in the `style:` block.
 
 Write the deck to `--out` via `Write`.
 
@@ -59,7 +64,7 @@ Write the deck to `--out` via `Write`.
 bash .claude/skills/draft-to-marp/scripts/render-slides.sh <out> .slides_render
 ```
 
-Produces `.slides_render/slide.001.png …` at native 1280×720. Do **not** scale up — the verifier needs to see real overflow, not zoomed text. `marp-cli` warnings (missing fonts, broken images, unresolved SVG) land in `.slides_render/.marp-cli.log` — read it; those are real defects the image alone may not reveal. On non-zero exit, fix the MARP source and retry once before asking the user.
+Produces `.slides_render/slide.001.png …` at native 1280×720. Do **not** scale up — the verifier needs to see real overflow, not zoomed text. The helper passes `--html=true` to `marp-cli`; **this is required** — without it, every `<svg>`, `<table>`, `<div>`, and dashboard card renders as plaintext (VS Code's Marp extension reads `markdown.marp.enableHtml` from settings, but `marp-cli` does not). `marp-cli` warnings (missing fonts, broken images, unresolved SVG) land in `.slides_render/.marp-cli.log` — read it; those are real defects the image alone may not reveal. On non-zero exit, fix the MARP source and retry once before asking the user.
 
 ## Step 4 — Per-slide verification (parallel fan-out)
 

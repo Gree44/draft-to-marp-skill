@@ -21,6 +21,7 @@ Check, in order:
 4. **Diagram correctness** — If the slide contains an SVG chart (donut, gauge, bar, line, radar, sparkline): does it render at all? Are segments visible and labelled? Is the data plausibly aligned with the draft's intent (a "70/30" donut must look ~70/30, not 50/50)? Are axis labels and legends present where called for?
 5. **Content fidelity** — Does the rendered slide cover the draft's intent? Missing bullets, missing chart, wrong title — all count.
 6. **Visual polish** — Misaligned columns, inconsistent spacing, broken image placeholders ("alt text in a box"), missing fonts (system serif fallback where sans-serif was specified).
+7. **Plaintext leakage** (catastrophic — flag as `blocker`) — Do you see raw HTML on the slide? Common signatures: angle brackets visible (`<svg ...`, `<table>`), tag names rendered as text, a monospace block where a chart should be, a grey/light-blue indented code-style background containing HTML markup. Cause is almost always one of: (a) block-level tags indented past column 0 (gets parsed as indented code); (b) a blank line inside an HTML block (ends the block; subsequent tags re-enter markdown context); (c) `marp-cli` invoked without `--html=true`. Fix hint must name which.
 
 Return a JSON object with this exact shape (and nothing else):
 
@@ -29,7 +30,7 @@ Return a JSON object with this exact shape (and nothing else):
   "slide": <int>,
   "pass": <bool>,
   "issues": [
-    { "category": "overflow|overlap|legibility|diagram|fidelity|polish",
+    { "category": "overflow|overlap|legibility|diagram|fidelity|polish|plaintext",
       "severity": "blocker|major|minor",
       "description": "<one sentence>",
       "fix_hint": "<concrete change to the MARP source>" }

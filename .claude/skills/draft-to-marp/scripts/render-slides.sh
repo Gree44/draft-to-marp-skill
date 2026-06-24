@@ -23,9 +23,16 @@ mkdir -p "$OUTDIR"
 #
 # --allow-local-files is required for ./logo.png and similar relative paths.
 #
+# --html=true is REQUIRED. marp-cli disables HTML tags by default for security,
+# which would render <svg>, <table>, <div>, dashboard cards, and every chart in
+# the marp-slides component library as plaintext. VS Code's Marp extension reads
+# `markdown.marp.enableHtml` from settings.json — marp-cli does not. Without
+# this flag the deck looks fine in preview and catastrophically wrong on export.
+#
 # The trailing -o sets the *base* name; marp-cli appends `.NNN.png` per slide.
 npx --yes @marp-team/marp-cli \
   "$INPUT" \
+  --html=true \
   --images png \
   --image-scale 1 \
   --allow-local-files \
