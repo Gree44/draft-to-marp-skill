@@ -1,6 +1,6 @@
 ---
 name: draft-to-marp
-description: Render a presentation draft into a MARP slide deck, export every slide to PNG, then dispatch one verifier agent per slide to catch overflow, overlap, illegible text, or broken diagrams. Failed slides are auto-fixed for up to 3 rounds. Triggers on 'draft-to-marp', 'render presentation', 'verify slides', 'slides from draft'.
+description: Render a presentation draft into a MARP slide deck, export every slide to PNG, then dispatch one verifier agent per slide to catch overflow, overlap, illegible text, or broken diagrams. Failed slides are auto-fixed for up to 3 rounds, if not fixed the user approves additional rounds using 'AskUserQuestion'. Triggers on 'draft-to-marp', 'render presentation', 'verify slides', 'slides from draft'.
 metadata:
   version: 1.1
 ---
@@ -26,30 +26,16 @@ Read the draft in full. Infer slide boundaries in this order:
 
 For each slide, extract title (heading), body (bullets/paragraphs/tables/code), visualization hint (sections labelled "Visualisierung", "Visualization", "Diagram"), and speaker notes (sections labelled "Vortragspunkte", "Speaker notes", "Notes"). Speaker notes become HTML comments in MARP — invisible in PNG, not counted toward overflow.
 
-**If > 30 slides**, ask the user before proceeding (verification fans out one agent per slide × up to 3 rounds — gets expensive fast).
-
 ## Step 2 — Generate the MARP source
 
-Follow `marp-slides` conventions (expected at `~/.claude/skills/marp-slides/`). **Read 2-3 of its `examples/` first** to set the visual bar — `marp_sample.md`, `marp_comparison.md`, plus one editorial example for typography. If `marp-slides` is missing, fall back to the inline dark template documented in its `SKILL.md` and warn the user.
-
-Minimum frontmatter:
-
-```yaml
----
-marp: true
-theme: default
-paginate: true
-size: 16:9
-style: |
-  /* dark template by default — Outfit 800 / Raleway 100-200 / accent #ff6b1a */
----
-```
+Follow `marp-slides` conventions (expected at `~/.claude/skills/marp-slides/`). **Read 2-3 of its `examples/` first** to set the visual bar — `marp_sample.md`, `marp_comparison.md`, plus one editorial example for typography. If the desired style is not in the examples read, continue reading until style is clear. If no example follows the style, ask the user to clarify or give an example.
+If `marp-slides` is missing warn the user.
 
 Skill-specific rules (in addition to `marp-slides` defaults):
 
 - **Slide canvas is 1280×720.** If a draft slide is overloaded, split it and note this in the final report.
-- **Charts over numbers** when the visualization hint describes data — inline SVG (donut/gauge/bar/line/radar/sparkline), not plain tables.
-- **Speaker notes** → HTML comments at the slide's bottom.
+- **Charts or diagrams over numbers** when the visualization hint describes data — inline SVG (donut/gauge/bar/line/radar/sparkline), not plain tables. If suitable for the information being explained, use a diagram, e. g. a flowchart.
+- **Speaker notes** → HTML bulletpoints at the slide's bottom.
 - **HTML-block hygiene** (non-obvious — causes silent plaintext rendering):
   - Block-level tags (`<div>`, `<table>`, `<svg>`, `<details>`, etc.) **must start at column 0** of their line. Indented block tags get reparsed as an indented code block → rendered as plaintext on a grey background.
   - **No blank lines inside an HTML block.** A blank line ends the HTML block per CommonMark, and any subsequent block-level tag — even if it visually looks nested — restarts at the *markdown* level. The two-blank-line `<div class="row"> ... </div>` wrappers from the `marp-slides` examples assume no internal blanks; respect that.
@@ -80,7 +66,7 @@ If any slide failed:
 2. Apply fixes with `Edit` — surgical, never rewrite the whole file.
 3. Re-render everything (marp-cli has no per-slide flag; it's fast).
 4. Re-verify **only the slides that failed last round** — fan-out as in Step 4.
-5. Repeat up to `--max-rounds`.
+5. Repeat up to `--max-rounds`. If not fixed, explain what's left, then ask the user for additional rounds using `AskUserQuestion`.
 
 Stop earlier if all slides pass. Stop early and surface the cause if: **all slides fail round 1** (likely a global CSS bug — don't burn rounds on it) or **a round produces no diff** (auto-fix changed nothing — surface what's left).
 
